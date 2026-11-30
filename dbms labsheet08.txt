@@ -1,0 +1,387 @@
+mysql> CREATE DATABASE Hospital_function_lab;
+Query OK, 1 row affected (0.01 sec)
+
+mysql> USE Hospital_function_lab;
+Database changed
+mysql> CREATE TABLE Patients(
+    -> PatientID INT PRIMARY KEY,
+    -> PatientName VARCHAR(50),
+    -> Age INT,
+    -> Gender VARCHAR(10),
+    -> WeightKg DECIMAL(5,2),
+    -> ConsultationFee DECIMAL(10,2)
+    -> );
+Query OK, 0 rows affected (0.03 sec)
+
+mysql> CREATE TABLE Medicines(
+    -> MedicineID INT PRIMARY KEY,
+    -> MedicineName VARCHAR(50),
+    -> UnitPrice DECIMAL(10,2),
+    -> Stock INT
+    -> );
+Query OK, 0 rows affected (0.03 sec)
+
+mysql> INSERT INTO Patients VALUES
+    -> (201,'Asha',24,'F',55.5,600),
+    -> (202,'Rohan',35,'M',72.0,800),
+    -> (203,'Meera',29,'F',61.5,700),
+    -> (204,'Vivek',46,'M',85.0,1000),
+    -> (205,'Nitin',17,'M',58.0,500),
+    -> (206,'Kavya',52,'F',68.0,900);
+Query OK, 6 rows affected (0.02 sec)
+Records: 6  Duplicates: 0  Warnings: 0
+
+mysql> INSERT INTO Medicines VALUES
+    -> (301,'Paracetamol',25,100),
+    -> (302,'Amoxicillin',80,50),
+    -> (303,'Cetirizine',35,75),
+    -> (304,'Omeprazole',60,40),
+    -> (305,'Azithromycin',120,25);
+Query OK, 5 rows affected (0.01 sec)
+Records: 5  Duplicates: 0  Warnings: 0
+
+mysql> DELIMITER //
+mysql> CREATE FUNCTION calculate_bmi(
+    -> weight_kg DECIMAL(5,2)
+    -> height_m DECIMAL(4,2)
+    -> )
+    -> RETURNS DECIMAL(5,2)
+    -> DETERMINISTIC
+    -> BEGIN
+    ->     DECLARE bmi DECIMAL(5,2);
+    ->     SET bmi = weight_kg / (height_m * height_m);
+    ->
+    ->     RETURN bmi;
+    -> END //
+ERROR 1064 (42000): You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'height_m DECIMAL(4,2)
+)
+RETURNS DECIMAL(5,2)
+DETERMINISTIC
+BEGIN
+    DECLARE bm' at line 3
+mysql> DELIMITER //
+mysql>
+mysql> CREATE FUNCTION calculate_bmi(
+    ->     weight_kg DECIMAL(5,2),
+    ->     height_m DECIMAL(4,2)
+    -> )
+    -> RETURNS DECIMAL(5,2)
+    -> DETERMINISTIC
+    -> BEGIN
+    ->     DECLARE bmi DECIMAL(5,2);
+    ->
+    ->     SET bmi = weight_kg / (height_m * height_m);
+    ->
+    ->     RETURN bmi;
+    -> END //
+Query OK, 0 rows affected (0.03 sec)
+
+mysql>
+mysql> DELIMITER ;
+mysql>
+mysql> -- Test the function
+mysql> SELECT calculate_bmi(65, 1.70) AS BMI;
++-------+
+| BMI   |
++-------+
+| 22.49 |
++-------+
+1 row in set (0.01 sec)
+
+mysql> DELIMITER //
+mysql>
+mysql> CREATE FUNCTION age_category(age INT)
+    -> RETURNS VARCHAR(20)
+    -> DETERMINISTIC
+    -> BEGIN
+    ->     DECLARE category VARCHAR(20);
+    ->
+    ->     IF age < 18 THEN
+    ->         SET category = 'Child';
+    ->     ELSEIF age < 60 THEN
+    ->         SET category = 'Adult';
+    ->     ELSE
+    ->         SET category = 'Senior';
+    ->     END IF;
+    ->
+    ->     RETURN category;
+    -> END //
+Query OK, 0 rows affected (0.01 sec)
+
+mysql>
+mysql> DELIMITER ;
+mysql>
+mysql> -- Test the function
+mysql> SELECT age_category(12) AS Category;
++----------+
+| Category |
++----------+
+| Child    |
++----------+
+1 row in set (0.00 sec)
+
+mysql> SELECT age_category(35) AS Category;
++----------+
+| Category |
++----------+
+| Adult    |
++----------+
+1 row in set (0.00 sec)
+
+mysql> SELECT age_category(65) AS Category;
++----------+
+| Category |
++----------+
+| Senior   |
++----------+
+1 row in set (0.00 sec)
+
+mysql>
+mysql> -- Apply to every patient
+mysql> SELECT PatientID, PatientName, Age,
+    ->        age_category(Age) AS Category
+    -> FROM patients;
++-----------+-------------+------+----------+
+| PatientID | PatientName | Age  | Category |
++-----------+-------------+------+----------+
+|       201 | Asha        |   24 | Adult    |
+|       202 | Rohan       |   35 | Adult    |
+|       203 | Meera       |   29 | Adult    |
+|       204 | Vivek       |   46 | Adult    |
+|       205 | Nitin       |   17 | Child    |
+|       206 | Kavya       |   52 | Adult    |
++-----------+-------------+------+----------+
+6 rows in set (0.00 sec)
+
+mysql> DELIMITER //
+mysql> CREATE FUNCTION consultant_with_tax(
+    ->     fee DECIMAL(10,2),
+    ->     tax_percent DECIMAL(5,2)
+    -> )
+    -> RETURNS DECIMAL(10,2)
+    -> DETERMINISTIC
+    -> BEGIN
+    ->     RETURN fee + (fee * tax_percent / 100);
+    -> END //
+Query OK, 0 rows affected (0.00 sec)
+
+mysql> DELIMITER;
+    -> SELECT 1000 AS OriginalFee,
+    ->         consultantation_with_tax(1000,18) AS FeeWithTax;
+    -> DELIMITER ;
+    -> SELECT 1000 AS OriginalFee, consultation_with_tax(1000,18) AS FeeWithTax;
+    -> ^C
+mysql>
+mysql> SELECT 1000 AS OriginalFee,
+    ->        consultation_with_tax(1000, 18) AS FeeWithTax;
+    -> END //
+ERROR 1305 (42000): FUNCTION hospital_function_lab.consultation_with_tax does not exist
+mysql>
+mysql> DELIMITER ;
+mysql>
+mysql> SELECT 1000 AS OriginalFee,
+    ->        consultation_with_tax(1000, 18) AS FeeWithTax;
+ERROR 1305 (42000): FUNCTION hospital_function_lab.consultation_with_tax does not exist
+mysql> DELIMITER //
+mysql>
+mysql> CREATE FUNCTION medicine_stock_value(
+    ->     unit_price DECIMAL(10,2),
+    ->     stock INT
+    -> )
+    -> RETURNS DECIMAL(10,2)
+    -> DETERMINISTIC
+    -> BEGIN
+    ->     RETURN unit_price * stock;
+    -> END //
+Query OK, 0 rows affected (0.00 sec)
+
+mysql>
+mysql> DELIMITER ;
+mysql>
+mysql> -- Display stock value for every medicine
+mysql> SELECT MedicineID, MedicineName, UnitPrice, Stock,
+    ->        medicine_stock_value(UnitPrice, Stock) AS StockValue
+    -> FROM medicines;
++------------+--------------+-----------+-------+------------+
+| MedicineID | MedicineName | UnitPrice | Stock | StockValue |
++------------+--------------+-----------+-------+------------+
+|        301 | Paracetamol  |     25.00 |   100 |    2500.00 |
+|        302 | Amoxicillin  |     80.00 |    50 |    4000.00 |
+|        303 | Cetirizine   |     35.00 |    75 |    2625.00 |
+|        304 | Omeprazole   |     60.00 |    40 |    2400.00 |
+|        305 | Azithromycin |    120.00 |    25 |    3000.00 |
++------------+--------------+-----------+-------+------------+
+5 rows in set (0.00 sec)
+
+mysql> DELIMITER //
+mysql>
+mysql> CREATE PROCEDURE patient_by_gender(IN p_gender CHAR(1))
+    -> BEGIN
+    ->     SELECT *
+    ->     FROM patients
+    ->     WHERE Gender = p_gender;
+    -> END //
+Query OK, 0 rows affected (0.00 sec)
+
+mysql>
+mysql> DELIMITER ;
+mysql>
+mysql> -- Execute for Female
+mysql> CALL patient_by_gender('F');
++-----------+-------------+------+--------+----------+-----------------+
+| PatientID | PatientName | Age  | Gender | WeightKg | ConsultationFee |
++-----------+-------------+------+--------+----------+-----------------+
+|       201 | Asha        |   24 | F      |    55.50 |          600.00 |
+|       203 | Meera       |   29 | F      |    61.50 |          700.00 |
+|       206 | Kavya       |   52 | F      |    68.00 |          900.00 |
++-----------+-------------+------+--------+----------+-----------------+
+3 rows in set (0.00 sec)
+
+Query OK, 0 rows affected (0.01 sec)
+
+mysql>
+mysql> -- Execute for Male
+mysql> CALL patient_by_gender('M');
++-----------+-------------+------+--------+----------+-----------------+
+| PatientID | PatientName | Age  | Gender | WeightKg | ConsultationFee |
++-----------+-------------+------+--------+----------+-----------------+
+|       202 | Rohan       |   35 | M      |    72.00 |          800.00 |
+|       204 | Vivek       |   46 | M      |    85.00 |         1000.00 |
+|       205 | Nitin       |   17 | M      |    58.00 |          500.00 |
++-----------+-------------+------+--------+----------+-----------------+
+3 rows in set (0.00 sec)
+
+Query OK, 0 rows affected (0.01 sec)
+
+mysql> DELIMITER //
+mysql>
+mysql> CREATE PROCEDURE patients_above_age(IN p_age INT)
+    -> BEGIN
+    ->     SELECT *
+    ->     FROM patients
+    ->     WHERE Age > p_age;
+    -> END //
+Query OK, 0 rows affected (0.01 sec)
+
+mysql>
+mysql> DELIMITER ;
+mysql>
+mysql> -- Test with two different ages
+mysql> CALL patients_above_age(30);
++-----------+-------------+------+--------+----------+-----------------+
+| PatientID | PatientName | Age  | Gender | WeightKg | ConsultationFee |
++-----------+-------------+------+--------+----------+-----------------+
+|       202 | Rohan       |   35 | M      |    72.00 |          800.00 |
+|       204 | Vivek       |   46 | M      |    85.00 |         1000.00 |
+|       206 | Kavya       |   52 | F      |    68.00 |          900.00 |
++-----------+-------------+------+--------+----------+-----------------+
+3 rows in set (0.00 sec)
+
+Query OK, 0 rows affected (0.01 sec)
+
+mysql>
+mysql> CALL patients_above_age(50);
++-----------+-------------+------+--------+----------+-----------------+
+| PatientID | PatientName | Age  | Gender | WeightKg | ConsultationFee |
++-----------+-------------+------+--------+----------+-----------------+
+|       206 | Kavya       |   52 | F      |    68.00 |          900.00 |
++-----------+-------------+------+--------+----------+-----------------+
+1 row in set (0.00 sec)
+
+Query OK, 0 rows affected (0.00 sec)
+
+mysql> CREATE PROCEDURE update_medicine_stock(
+    ->     IN p_id INT,
+    ->     IN p_quantity INT,
+    -> )
+    -> BEGIN
+    ->     UPDATE medicines
+    ->     SET stock = stock + p_quantity
+    ->     WHERE MedicineID = p_id;
+ERROR 1064 (42000): You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near ')
+BEGIN
+    UPDATE medicines
+    SET stock = stock + p_quantity
+    WHERE Med' at line 4
+mysql> DELIMITER //
+mysql> CREATE PROCEDURE update_medicine_stock(
+    ->     IN p_id INT,
+    ->     IN p_quantity INT
+    -> )
+    -> BEGIN
+    ->     UPDATE medicines
+    ->     SET stock = stock + p_quantity
+    ->     WHERE MedicineID = p_id;
+    -> END //
+Query OK, 0 rows affected (0.01 sec)
+
+mysql>  DELIMITER ;
+mysql> CALL upadate_medicine_stock
+    -> (1,10);
+ERROR 1305 (42000): PROCEDURE hospital_function_lab.upadate_medicine_stock does not exist
+mysql> CALL update_medicine_stock(1,10);
+Query OK, 0 rows affected (0.00 sec)
+
+mysql> SELECT *
+    -> FROM medicines
+    -> WHERE MedicineID = 1;
+Empty set (0.00 sec)
+
+mysql> DELIMITER //
+mysql> CREATE PROCEDURE medicine_count(OUT p_count INT)
+    -> BEGIN
+    ->    SELECT COUNT(*)
+    ->    INTO p_count
+    ->    FROM medicines;
+    -> END //
+Query OK, 0 rows affected (0.01 sec)
+
+mysql> DELIMITER ;
+mysql> CALL medicine_count(@total);
+Query OK, 1 row affected (0.01 sec)
+
+mysql> SELECT @total AS TotalMedicines;
++----------------+
+| TotalMedicines |
++----------------+
+|              5 |
++----------------+
+1 row in set (0.00 sec)
+mysql> DELIMITER //
+mysql>
+mysql> CREATE PROCEDURE medicine_report()
+    -> BEGIN
+    ->     SELECT
+    ->         MedicineID,
+    ->         MedicineName,
+    ->         UnitPrice,
+    ->         Stock,
+    ->         medicine_stock_value(UnitPrice, Stock) AS StockValue,
+    ->
+    ->         CASE
+    ->             WHEN Stock = 0 THEN 'Out of Stock'
+    ->             WHEN Stock < 10 THEN 'Low Stock'
+    ->             ELSE 'Available'
+    ->         END AS StockStatus
+    ->
+    ->     FROM medicines;
+    -> END //
+Query OK, 0 rows affected (0.01 sec)
+
+mysql>
+mysql> DELIMITER ;
+mysql>
+mysql> -- Execute procedure
+mysql> CALL medicine_report();
++------------+--------------+-----------+-------+------------+-------------+
+| MedicineID | MedicineName | UnitPrice | Stock | StockValue | StockStatus |
++------------+--------------+-----------+-------+------------+-------------+
+|        301 | Paracetamol  |     25.00 |   100 |    2500.00 | Available   |
+|        302 | Amoxicillin  |     80.00 |    50 |    4000.00 | Available   |
+|        303 | Cetirizine   |     35.00 |    75 |    2625.00 | Available   |
+|        304 | Omeprazole   |     60.00 |    40 |    2400.00 | Available   |
+|        305 | Azithromycin |    120.00 |    25 |    3000.00 | Available   |
++------------+--------------+-----------+-------+------------+-------------+
+5 rows in set (0.01 sec)
+
+Query OK, 0 rows affected (0.03 sec)
